@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratório de Testes — Aplicativo de Doações</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#172033;background:#f3f5f9}body{margin:0;padding:24px}.wrap{max-width:1050px;margin:auto}.top{background:#173b65;color:white;padding:22px 26px;border-radius:14px}.top h1{margin:0 0 8px;font-size:25px}.top p{margin:0;line-height:1.5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.card{background:white;border:1px solid #dce2eb;border-radius:12px;padding:18px;box-shadow:0 2px 8px #1720330b}.card h2{font-size:18px;margin:0 0 12px}.muted{color:#586579;font-size:14px;line-height:1.45}.controls{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}.btn{border:0;border-radius:8px;padding:11px 14px;font-weight:700;cursor:pointer;background:#1d5b91;color:white}.btn.secondary{background:#e7edf5;color:#173b65}.btn.warn{background:#9b3d32}.btn:disabled{opacity:.45;cursor:not-allowed}.status{display:inline-block;border-radius:20px;padding:5px 10px;font-size:12px;font-weight:bold;background:#e8edf4}.online{background:#d9f4e5;color:#17633a}.offline{background:#fff0d8;color:#8a4d00}.metric{font-size:28px;font-weight:700;margin:5px 0}.log{background:#101b2b;color:#d9e8f8;border-radius:8px;padding:12px;min-height:105px;white-space:pre-wrap;font:13px/1.55 Consolas,monospace}.result{padding:12px;border-radius:8px;font-weight:bold;margin-top:10px}.pass{background:#d9f4e5;color:#17633a}.fail{background:#ffe2df;color:#982d25}.tag{font-size:12px;color:#536276}.wide{grid-column:1/-1}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px;border-bottom:1px solid #e4e8ef;text-align:left}th{color:#40516a}.note{border-left:4px solid #e0a33a;padding:9px 12px;background:#fff8e9;font-size:13px;line-height:1.45;margin-top:12px}@media(max-width:720px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}body{padding:12px}}
+</style></head>
+<body><main class="wrap">
+<section class="top"><h1>Laboratório de Testes — Aplicativo de Doações</h1><p>Simulação didática de registro offline, sincronização e teste automatizado. Não utiliza servidor real nem armazena dados permanentemente.</p></section>
+<div class="grid">
+<section class="card"><h2>1. Simulação do aplicativo</h2><p class="muted">Estado da conexão: <span id="connection" class="status offline">OFFLINE</span></p>
+<div class="controls"><button class="btn" id="register">Registrar 3 doações de teste</button><button class="btn secondary" id="connect">Restabelecer conexão</button><button class="btn secondary" id="sync">Sincronizar</button><button class="btn secondary" id="reset">Reiniciar cenário</button></div>
+<p class="muted">Doações pendentes no celular</p><div class="metric" id="pending">0</div><p class="muted">Doações recebidas pela coordenação</p><div class="metric" id="received">0</div><div id="manualResult" class="result">Aguardando execução do cenário.</div></section>
+<section class="card"><h2>2. Configuração da implementação</h2><p class="muted">Alterne entre a versão com defeito e a versão corrigida. A opção selecionada é utilizada tanto na simulação quanto no teste automatizado.</p>
+<div class="controls"><button class="btn warn" id="bugMode">Versão com defeito</button><button class="btn secondary" id="fixedMode">Versão corrigida</button></div>
+<p><strong>Implementação selecionada:</strong> <span id="modeLabel">Com defeito: envia somente 2 registros</span></p>
+<div class="note"><strong>Falha reproduzida:</strong> o lote contém três doações, mas a implementação defeituosa transmite apenas as duas primeiras.</div></section>
+<section class="card wide"><h2>3. Teste automatizado — CT02: sincronização</h2><p class="muted">O botão abaixo executa novamente o cenário do zero, chama a função de sincronização selecionada e verifica automaticamente se os três identificadores chegaram ao servidor simulado.</p>
+<div class="controls"><button class="btn" id="runTest">Executar teste automatizado</button></div><div id="testResult" class="result">Teste ainda não executado.</div><div class="log" id="testLog">Aguardando execução...</div></section>
+<section class="card wide"><h2>4. Evidências e rastreabilidade</h2><table><thead><tr><th>Item</th><th>Valor esperado</th><th>Valor obtido</th></tr></thead><tbody><tr><td>Registros enviados</td><td>3</td><td id="sentValue">—</td></tr><tr><td>Registros recebidos</td><td>3</td><td id="receivedValue">—</td></tr><tr><td>Identificadores</td><td>D001, D002, D003</td><td id="idsValue">—</td></tr><tr><td>Resultado do CT02</td><td>APROVADO</td><td id="statusValue">—</td></tr></tbody></table>
+<div class="note"><strong>Limite da demonstração:</strong> este é um teste automatizado executado no navegador sobre uma função JavaScript e um servidor simulado em memória. Ele demonstra a lógica de verificação, mas não substitui testes de integração com banco de dados, rede ou servidor de produção.</div></section>
+</div></main>
+<script>
+let online=false, pending=[], server=new Map(), mode='bug';
+const $=id=>document.getElementById(id);
+function syncFunction(batch, destination){
+  // Versão defeituosa intencional: transmite apenas os dois primeiros registros.
+  const outgoing = mode==='bug' ? batch.slice(0,2) : batch;
+  // Servidor simulado usa o ID como chave: repetir o envio não cria duplicatas.
+  outgoing.forEach(item=>destination.set(item.id,item));
+  return outgoing.length;
+}
+function update(){ $('connection').textContent=online?'ONLINE':'OFFLINE';$('connection').className='status '+(online?'online':'offline');$('pending').textContent=pending.length;$('received').textContent=server.size;$('modeLabel').textContent=mode==='bug'?'Com defeito: envia somente 2 registros':'Corrigida: envia todos os registros';$('bugMode').className='btn '+(mode==='bug'?'warn':'secondary');$('fixedMode').className='btn '+(mode==='fixed'?'':'secondary'); }
+function registerThree(){if(pending.length){$('manualResult').textContent='Reinicie o cenário antes de registrar outro lote.';return;}pending=[{id:'D001',item:'Arroz',qty:2},{id:'D002',item:'Feijão',qty:1},{id:'D003',item:'Óleo',qty:3}];$('manualResult').textContent='3 doações registradas localmente. Ainda não foram enviadas.';update();}
+function reconnect(){online=true;$('manualResult').textContent='Conexão restabelecida. As doações aguardam sincronização.';update();}
+function syncManual(){if(!online){$('manualResult').textContent='Não é possível sincronizar: dispositivo permanece offline.';return;}const before=pending.length;const sent=syncFunction(pending,server);pending=[];$('manualResult').textContent=`Sincronização executada: ${sent} registro(s) enviado(s) de ${before}. ${server.size===3?'Todos os registros chegaram.':'ATENÇÃO: há perda de registro.'}`;update();}
+function reset(){online=false;pending=[];server=new Map();$('manualResult').textContent='Cenário reiniciado.';$('testResult').className='result';$('testResult').textContent='Teste ainda não executado.';$('testLog').textContent='Aguardando execução...';$('sentValue').textContent='—';$('receivedValue').textContent='—';$('idsValue').textContent='—';$('statusValue').textContent='—';update();}
+function runAutomatedTest(){
+  // Arrange: prepara dispositivo e servidor vazios e três doações offline.
+  const localBatch=[{id:'D001',item:'Arroz',qty:2},{id:'D002',item:'Feijão',qty:1},{id:'D003',item:'Óleo',qty:3}];const simulatedServer=new Map();
+  // Act: executa a função real de sincronização escolhida na interface.
+  const sent=syncFunction(localBatch,simulatedServer);
+  // Assert: verifica quantidade e identidade dos registros recebidos.
+  const ids=[...simulatedServer.keys()].sort();const expected=['D001','D002','D003'];
+  const countOK=simulatedServer.size===3;const idsOK=expected.every(id=>ids.includes(id));const passed=countOK&&idsOK;
+  $('testResult').className='result '+(passed?'pass':'fail');$('testResult').textContent=passed?'APROVADO — 3 de 3 doações recebidas.':'REPROVADO — esperado: 3 doações; recebido: '+simulatedServer.size+'.';
+  $('testLog').textContent=['[ARRANGE] Preparados 3 registros: D001, D002, D003.','[ACT] Sincronização executada. Registros transmitidos: '+sent+'.','[ASSERT] Quantidade esperada: 3. Quantidade obtida: '+simulatedServer.size+'.','[ASSERT] IDs esperados: D001, D002, D003.','[ASSERT] IDs recebidos: '+(ids.join(', ')||'(nenhum)')+'.','[RESULTADO] '+(passed?'PASSOU':'FALHOU')].join('\n');
+  $('sentValue').textContent=sent;$('receivedValue').textContent=simulatedServer.size;$('idsValue').textContent=ids.join(', ')||'(nenhum)';$('statusValue').textContent=passed?'APROVADO':'REPROVADO';
+}
+$('register').onclick=registerThree;$('connect').onclick=reconnect;$('sync').onclick=syncManual;$('reset').onclick=reset;$('bugMode').onclick=()=>{mode='bug';update();};$('fixedMode').onclick=()=>{mode='fixed';update();};$('runTest').onclick=runAutomatedTest;update();
+</script></body></html>
